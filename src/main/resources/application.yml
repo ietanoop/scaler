@@ -1,0 +1,65 @@
+jira:
+  # Apache Jira instance configuration
+  baseUrl: "https://issues.apache.org/jira"
+  
+  # Projects to scrape (you can modify these)
+  projects:
+    - "KAFKA"     # Apache Kafka
+    - "SPARK"     # Apache Spark  
+    - "HADOOP"    # Apache Hadoop
+  
+  # API configuration
+  api:
+    searchEndpoint: "/rest/api/2/search"
+    issueEndpoint: "/rest/api/2/issue"
+    maxResults: 50    # Results per page (Jira max is 100)
+    fields: "summary,description,status,priority,assignee,reporter,created,updated,labels,components,comments,issuetype,project"
+  
+  # Rate limiting configuration
+  rateLimit:
+    requestsPerSecond: 2      # Conservative rate to avoid 429 errors
+    burstCapacity: 5          # Allow small bursts
+    
+scraping:
+  # Output configuration
+  output:
+    directory: "./output"
+    rawDataFile: "raw_jira_data.json"
+    transformedDataFile: "llm_training_data.jsonl"
+    checkpointFile: "scraping_checkpoint.json"
+    
+  # Batch processing
+  batch:
+    size: 100                 # Process issues in batches
+    flushInterval: 1000       # Flush to disk every N issues
+    
+  # Resume configuration
+  resume:
+    enabled: true
+    saveInterval: 50          # Save checkpoint every N issues
+    
+# Resilience configuration
+resilience:
+  retry:
+    maxAttempts: 3
+    waitDuration: 2000        # milliseconds
+    exponentialBackoffMultiplier: 2.0
+    
+  circuitBreaker:
+    failureRateThreshold: 50  # percentage
+    waitDurationInOpenState: 30000  # milliseconds
+    slidingWindowSize: 100
+    minimumNumberOfCalls: 10
+
+# Logging configuration
+logging:
+  level:
+    com.scaler.jira.scraper: DEBUG
+    okhttp3: INFO
+    io.github.resilience4j: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: "./logs/jira-scraper.log"
+    max-size: 10MB
+    max-history: 10
